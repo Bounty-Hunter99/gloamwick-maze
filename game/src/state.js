@@ -5,7 +5,7 @@
 
 import { KEY_COLOURS, LEVELS } from './config.js';
 import { deadEnds, edgeKey, generateMaze, openNeighbours } from './maze-gen.js';
-import { bfsDistances, farthestCell } from './pathfind.js';
+import { bfsDistances, bfsPath, farthestCell } from './pathfind.js';
 import { makeRng } from './rng.js';
 
 export function createLevel(levelIndex, seed) {
@@ -51,8 +51,34 @@ export function createLevel(levelIndex, seed) {
     const cell = freeCell((c) => fromStart[c.y * maze.cols + c.x] > spec.cols * 0.55);
     if (cell) wraiths.push(makeWraith(cell, i));
   }
+  // From Depth 5 the first wraith is the Gloam Warden: twice the size,
+  // crowned, faster, and it guards the exit's neighbourhood.
+  if (levelIndex >= 4 && wraiths.length) {
+    wraiths[0].boss = true;
+    wraiths[0].name = 'Gloam Warden';
+  }
 
-  return { spec, levelIndex, seed, maze, start, exit, doors, keys, items, wraiths };
+  // A linked portal pair: step in one rune ring, out the other. Placed far
+  // apart so the shortcut (or the trap of taking it) is a real choice.
+  const portals = [];
+  if (levelIndex >= 1) {
+    const a = freeCell((c) => fromStart[c.y * maze.cols + c.x] > 8);
+    const b = a && freeCell((c) => Math.hypot(c.x - a.x, c.y - a.y) > spec.cols * 0.45);
+    if (a && b) portals.push({ x: a.x, y: a.y, pair: 1 }, { x: b.x, y: b.y, pair: 0 });
+  }
+
+  // Spike traps on corridors the solution is likely to cross.
+  const traps = [];
+  const trapCount = Math.min(10, 2 + levelIndex);
+  for (let i = 0; i < trapCount; i++) {
+    const cell = freeCell((c) => fromStart[c.y * maze.cols + c.x] > 6);
+    if (cell) traps.push({ x: cell.x, y: cell.y, sprung: false, phase: i * 1.3 });
+  }
+
+  // The par ghost races the true solution route at par pace.
+  const ghostPath = [{ ...start }, ...(bfsPath(maze, start, exit) || [])];
+
+  return { spec, levelIndex, seed, maze, start, exit, doors, keys, items, wraiths, portals, traps, ghostPath };
 }
 
 function placeDoors(maze, spec, rng, start, exit) {

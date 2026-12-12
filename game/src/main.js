@@ -10,6 +10,7 @@ import { Input } from './input.js';
 import { DIRS, cellIndex, edgeKey, openNeighbours } from './maze-gen.js';
 import { Particles } from './particles.js';
 import { bfsDistances, bfsPath } from './pathfind.js';
+import { drawLanternView } from './raycast.js';
 import { drawMaze, mazeGeometry } from './render.js';
 import { stageShot } from './shots.js';
 import { blockedEdges, createLevel } from './state.js';
@@ -30,7 +31,8 @@ const game = {
   elapsed: 0, steps: 0, score: 0, coins: 0, gems: 0,
   objective: '', toast: '', toastT: 0, lastStars: 0,
   sightRadius: SIGHT_RADIUS,
-  pathQueue: [], pathPreview: null,
+  pathQueue: [], pathPreview: null, trail: [], ghost: null, bigView: false,
+  achievements: {}, portalCooldown: 0,
   bestScore: Number(localStorage.getItem('gloamwick-best') || 0),
   runSeed: (Date.now() % 100000000) + 17,
   shake: 0, lockedToastAt: -9, wraithCryAt: -9, oilWarned: false,
@@ -55,6 +57,9 @@ function startLevel(levelIndex, seed) {
   game.player.hearts = keep.hearts;
   game.player.oil = keep.oil;
   game.explored = new Set();
+  game.trail = [{ ...game.level.start }];
+  game.ghost = { x: game.level.start.x, y: game.level.start.y };
+  game.portalCooldown = 0;
   game.pathQueue = [];
   game.pathPreview = null;
   game.oilWarned = false;
@@ -111,6 +116,7 @@ function tryStep(actor, dir, isPlayer) {
       game.score += SCORE.door;
       sfx.door();
       game.particles.burst((actor.x + nx) / 2, (actor.y + ny) / 2, door.colour.colour, 22, 2.4, 0.8);
+      game.achievements.door = true;
       toast(`${door.colour.name} turns — the door grinds open.`);
       updateObjective();
     } else {
@@ -151,6 +157,9 @@ function onPlayerArrive() {
   game.steps++;
   sfx.step();
   revealAroundPlayer(3.4);
+  game.trail.push({ x: game.player.x, y: game.player.y });
+  if (game.trail.length > 220) game.trail.shift();
+  if (game.explored.size / game.level.maze.cells.length >= 0.75) game.achievements.chart = true;
   const { player, level } = game;
   for (const key of level.keys) {
     if (!key.taken && key.x === player.x && key.y === player.y) {
@@ -159,6 +168,7 @@ function onPlayerArrive() {
       game.score += SCORE.key;
       sfx.key();
       game.particles.burst(player.x, player.y, key.colour, 20, 2.4, 0.8);
+      game.achievements.key = true;
       toast(`${key.name} taken!`);
       updateObjective();
     }
@@ -167,7 +177,7 @@ function onPlayerArrive() {
     if (item.taken || item.x !== player.x || item.y !== player.y) continue;
     item.taken = true;
     if (item.kind === 'coin') { game.coins++; game.score += SCORE.coin; sfx.coin(); game.particles.burst(player.x, player.y, '#f2c14e', 10, 1.8, 0.55); }
-    if (item.kind === 'gem') { game.gems++; game.score += SCORE.gem; sfx.gem(); game.particles.burst(player.x, player.y, '#4ee8d8', 20, 2.4, 0.8); toast('A deep gem! +150'); }
+    if (item.kind === 'gem') { game.gems++; if (game.gems >= 3) game.achievements.gems = true; game.score += SCORE.gem; sfx.gem(); game.particles.burst(player.x, player.y, '#4ee8d8', 20, 2.4, 0.8); toast('A deep gem! +150'); }
     if (item.kind === 'heart') {
       player.hearts = Math.min(player.maxHearts, player.hearts + 1);
       game.score += SCORE.heart; sfx.gem();
@@ -185,6 +195,32 @@ function onPlayerArrive() {
       revealAroundPlayer(9);
       game.particles.burst(player.x, player.y, '#efe3c2', 26, 3, 0.9);
       toast('Charting scroll — the map blooms around you.');
+    }
+  }
+  for (const trap of level.traps || []) {
+    if (!trap.sprung && trap.x === player.x && trap.y === player.y) {
+      trap.sprung = true;
+      player.oil = Math.max(0, player.oil - 12);
+      game.shake = 0.3;
+      sfx.hurt();
+      game.particles.burst(player.x, player.y, '#c85a3a', 18, 2.4, 0.7);
+      toast('Spike trap! Lantern oil spills.');
+    }
+  }
+  if (game.portalCooldown <= 0) {
+    const portal = (level.portals || []).find((pt) => pt.x === player.x && pt.y === player.y);
+    if (portal) {
+      const other = level.portals[portal.pair];
+      game.portalCooldown = 2.5;
+      game.achievements.portal = true;
+      game.score += SCORE.portal;
+      sfx.scroll();
+      game.particles.burst(player.x, player.y, '#b89ae8', 30, 3, 0.9);
+      Object.assign(player, { x: other.x, y: other.y, px: other.x, py: other.y, fromX: other.x, fromY: other.y, toX: other.x, toY: other.y, moveT: 1, moving: false });
+      game.pathQueue = [];
+      revealAroundPlayer(3.4);
+      game.particles.burst(other.x, other.y, '#b89ae8', 30, 3, 0.9);
+      toast('The rune portal folds the maze — you step out elsewhere.');
     }
   }
   if (player.x === level.exit.x && player.y === level.exit.y) clearLevel();
@@ -206,6 +242,7 @@ function clearLevel() {
 }
 
 function hurtPlayer(wraith) {
+  if (wraith.boss) game.achievements.warden = true;
   const { player } = game;
   player.hearts--;
   player.invulnerable = 2.2;
@@ -224,7 +261,7 @@ function hurtPlayer(wraith) {
 
 function updateWraith(wraith, dt) {
   if (wraith.stun > 0) { wraith.stun -= dt; return; }
-  const speed = WRAITH_SPEED + game.level.levelIndex * 0.14;
+  const speed = WRAITH_SPEED + game.level.levelIndex * 0.14 + (wraith.boss ? 0.55 : 0);
   const arrived = advanceActor(wraith, dt, speed, null);
   if (!arrived) return;
   const { maze } = game.level;
@@ -251,6 +288,8 @@ function updateWraith(wraith, dt) {
 
 function updatePlay(dt) {
   game.elapsed += dt;
+  game.portalCooldown = Math.max(0, game.portalCooldown - dt);
+  updateGhost();
   const { player } = game;
   player.invulnerable = Math.max(0, player.invulnerable - dt);
   const dashing = input.dash && player.moving;
@@ -290,6 +329,19 @@ function updatePlay(dt) {
   }
 }
 
+function updateGhost() {
+  const path = game.level.ghostPath;
+  if (!path || path.length < 2) { game.ghost = null; return; }
+  const t = Math.min(1, game.elapsed / game.level.spec.par);
+  const pos = t * (path.length - 1);
+  const i = Math.min(path.length - 2, Math.floor(pos));
+  const frac = pos - i;
+  game.ghost = {
+    x: path[i].x + (path[i + 1].x - path[i].x) * frac,
+    y: path[i].y + (path[i + 1].y - path[i].y) * frac,
+  };
+}
+
 function handleClick() {
   if (!input.clickPoint) return;
   const geo = mazeGeometry(game.level);
@@ -324,7 +376,7 @@ function updateHoverPreview() {
 }
 
 function resetRun() {
-  game.elapsed = 0; game.steps = 0; game.score = 0; game.coins = 0; game.gems = 0;
+  game.elapsed = 0; game.steps = 0; game.score = 0; game.coins = 0; game.gems = 0; game.achievements = {}; game.bigView = false;
   game.runSeed = (Date.now() % 100000000) + 17;
   game.player = null;
   startLevel(0);
@@ -333,6 +385,7 @@ function resetRun() {
 
 function handleCommands() {
   for (const command of input.takeCommands()) {
+    if (command === 'view') { game.bigView = !game.bigView; toast(game.bigView ? 'Lantern View — first-person. V to return.' : 'Back to the chart.'); }
     if (command === 'mute') { setMuted(!isMuted()); toast(isMuted() ? 'Sound off.' : 'Sound on.'); }
     if (command === 'pause') {
       if (game.screen === 'play') game.screen = 'paused';
@@ -376,7 +429,10 @@ function draw(time) {
   drawMaze(ctx, game, time);
   ctx.restore();
   drawHeader(ctx, game);
-  drawPanel(ctx, game);
+  drawPanel(ctx, game, time);
+  if (game.bigView && game.screen === 'play') {
+    drawLanternView(ctx, game, { x: 24, y: 88, w: 912, h: 688 }, time);
+  }
   drawToast(ctx, game);
   if (game.screen === 'title') drawTitleScreen(ctx, game, time);
   else if (game.screen !== 'play') drawSummaryScreen(ctx, game, game.screen);

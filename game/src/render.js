@@ -44,11 +44,15 @@ export function drawMaze(ctx, game, time) {
   ctx.clip();
 
   drawFloor(ctx, game, geo, pal);
+  drawTrail(ctx, game, geo);
   drawPathPreview(ctx, game, geo);
+  drawPortals(ctx, game, geo, time);
+  drawTraps(ctx, game, geo, time);
   drawItems(ctx, game, geo, time);
+  drawGhost(ctx, game, geo, time);
+  drawWalls(ctx, game, geo, pal);
   for (const wraith of level.wraiths) drawWraith(ctx, game, geo, wraith, time);
   drawPlayer(ctx, game, geo, pal, time);
-  drawWalls(ctx, game, geo, pal);
   drawExit(ctx, game, geo, pal, time);
   drawDoors(ctx, game, geo);
   game.particles.draw(ctx, geo.toScreen, cell);
@@ -302,7 +306,7 @@ function drawDoors(ctx, game, geo) {
 function drawWraith(ctx, game, geo, wraith, time) {
   if (!seen(game, Math.round(wraith.px), Math.round(wraith.py))) return;
   const { x, y } = geo.toScreen(wraith.px, wraith.py);
-  const s = geo.cell;
+  const s = geo.cell * (wraith.boss ? 1.9 : 1);
   const bob = Math.sin(time * 4 + wraith.phase) * s * 0.06;
   ctx.save();
   ctx.translate(x, y + bob);
@@ -330,6 +334,25 @@ function drawWraith(ctx, game, geo, wraith, time) {
   ctx.beginPath();
   ctx.ellipse(0, s * 0.08, s * 0.07, s * 0.11, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (wraith.boss) {
+    // The Gloam Warden wears a crown and carries its name.
+    ctx.fillStyle = '#f2c14e';
+    ctx.strokeStyle = '#8a6414';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.22, -s * 0.34);
+    ctx.lineTo(-s * 0.22, -s * 0.52); ctx.lineTo(-s * 0.08, -s * 0.4);
+    ctx.lineTo(0, -s * 0.58); ctx.lineTo(s * 0.08, -s * 0.4);
+    ctx.lineTo(s * 0.22, -s * 0.52); ctx.lineTo(s * 0.22, -s * 0.34);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8d8ff';
+    ctx.font = `800 ${Math.max(10, s * 0.2)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#a884e0';
+    ctx.shadowBlur = 8;
+    ctx.fillText('GLOAM WARDEN', 0, -s * 0.72);
+    ctx.shadowBlur = 0;
+  }
   ctx.restore();
 }
 
@@ -458,6 +481,103 @@ function drawCompass(ctx, game, geo, pal) {
   ctx.closePath();
   ctx.fill();
   ctx.restore();
+}
+
+// Breadcrumb trail: every cell the keeper has walked, fading with age.
+function drawTrail(ctx, game, geo) {
+  if (!game.trail || game.trail.length < 2) return;
+  ctx.lineCap = 'round';
+  for (let i = 1; i < game.trail.length; i++) {
+    const a = geo.toScreen(game.trail[i - 1].x, game.trail[i - 1].y);
+    const b = geo.toScreen(game.trail[i].x, game.trail[i].y);
+    if (Math.hypot(a.x - b.x, a.y - b.y) > geo.cell * 1.6) continue; // portal hop
+    ctx.strokeStyle = `rgba(255,217,138,${0.08 + 0.3 * (i / game.trail.length)})`;
+    ctx.lineWidth = Math.max(2, geo.cell * 0.16);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+}
+
+// The par ghost: a translucent keeper racing the true route at par pace.
+function drawGhost(ctx, game, geo, time) {
+  const g = game.ghost;
+  if (!g || !seen(game, Math.round(g.x), Math.round(g.y))) return;
+  const { x, y } = geo.toScreen(g.x, g.y);
+  const s = geo.cell;
+  ctx.save();
+  ctx.translate(x, y + Math.sin(time * 3) * s * 0.04);
+  ctx.globalAlpha = 0.55;
+  ctx.shadowColor = '#9fe8ff';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = '#bfeaff';
+  ctx.beginPath();
+  ctx.moveTo(0, -s * 0.4);
+  ctx.quadraticCurveTo(s * 0.34, -s * 0.28, s * 0.3, s * 0.36);
+  ctx.quadraticCurveTo(0, s * 0.46, -s * 0.3, s * 0.36);
+  ctx.quadraticCurveTo(-s * 0.34, -s * 0.28, 0, -s * 0.4);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#173a4d';
+  for (const dx of [-0.07, 0.07]) {
+    ctx.beginPath(); ctx.arc(s * dx, -s * 0.16, s * 0.035, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#dff4ff';
+  ctx.font = `800 ${Math.max(9, s * 0.34)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('PAR GHOST', 0, -s * 0.56);
+  ctx.restore();
+}
+
+function drawPortals(ctx, game, geo, time) {
+  for (const portal of game.level.portals || []) {
+    if (!seen(game, portal.x, portal.y)) continue;
+    const { x, y } = geo.toScreen(portal.x, portal.y);
+    const s = geo.cell;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = '#b89ae8';
+    ctx.shadowBlur = 16;
+    for (let ring = 0; ring < 3; ring++) {
+      ctx.strokeStyle = ring % 2 ? '#e8d8ff' : '#8a5ad8';
+      ctx.lineWidth = Math.max(2, s * 0.07);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * (0.34 - ring * 0.08), s * (0.44 - ring * 0.09), Math.sin(time * 2.4 + ring) * 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#e8d8ff';
+    ctx.font = `800 ${Math.max(9, s * 0.36)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('PORTAL', 0, -s * 0.62);
+    ctx.restore();
+  }
+}
+
+function drawTraps(ctx, game, geo, time) {
+  for (const trap of game.level.traps || []) {
+    if (!seen(game, trap.x, trap.y)) continue;
+    const { x, y } = geo.toScreen(trap.x, trap.y);
+    const s = geo.cell;
+    const armed = (Math.sin(time * 2.2 + trap.phase) + 1) / 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#241a12';
+    roundRect(ctx, -s * 0.36, -s * 0.36, s * 0.72, s * 0.72, s * 0.08);
+    ctx.fill();
+    ctx.strokeStyle = trap.sprung ? '#5a4a3a' : '#c85a3a';
+    ctx.lineWidth = Math.max(1.6, s * 0.05);
+    roundRect(ctx, -s * 0.36, -s * 0.36, s * 0.72, s * 0.72, s * 0.08);
+    ctx.stroke();
+    ctx.fillStyle = trap.sprung ? '#8a7a68' : '#e8e2d0';
+    for (const [dx, dy] of [[-0.2, -0.2], [0, -0.2], [0.2, -0.2], [-0.2, 0], [0, 0], [0.2, 0], [-0.2, 0.2], [0, 0.2], [0.2, 0.2]]) {
+      const h = s * (0.1 + armed * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(s * dx - s * 0.06, s * dy + s * 0.08);
+      ctx.lineTo(s * dx, s * dy + s * 0.08 - h);
+      ctx.lineTo(s * dx + s * 0.06, s * dy + s * 0.08);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
 }
 
 export function roundRect(ctx, x, y, w, h, r) {

@@ -23,6 +23,14 @@ export const LEVELS = [
     palette: { floorA: '#36482a', floorB: '#2b3a21', wall: '#5f8c3a', wallTop: '#9ed86b', glow: '#ffd98a', accent: '#c8ff8a', fog: '#0c1407' } },
   { name: 'The Lantern Heart', cols: 47, rows: 35, wraiths: 5, doors: 3, coins: 44, par: 370,
     palette: { floorA: '#42304a', floorB: '#35263c', wall: '#8c4a7a', wallTop: '#d88ac3', glow: '#fff0b0', accent: '#ff9ad8', fog: '#120a14' } },
+  { name: 'Sunken Choir', cols: 51, rows: 38, wraiths: 5, doors: 3, coins: 48, par: 420,
+    palette: { floorA: '#1e3a4a', floorB: '#162e3c', wall: '#2e6e8e', wallTop: '#6bb8d8', glow: '#ffe9a8', accent: '#8ae8ff', fog: '#050f16' } },
+  { name: 'Cinder Vaults', cols: 55, rows: 41, wraiths: 6, doors: 3, coins: 52, par: 475,
+    palette: { floorA: '#4a2418', floorB: '#3a1c12', wall: '#b85a2e', wallTop: '#f09a5a', glow: '#fff0b0', accent: '#ffb06b', fog: '#160803' } },
+  { name: 'Moonlit Thicket', cols: 59, rows: 44, wraiths: 6, doors: 3, coins: 56, par: 535,
+    palette: { floorA: '#24382e', floorB: '#1a2c24', wall: '#4a8c6e', wallTop: '#8ad8ae', glow: '#eaffea', accent: '#b0ffd8', fog: '#060f0a' } },
+  { name: 'Gloamwick Crown', cols: 63, rows: 47, wraiths: 7, doors: 3, coins: 60, par: 600,
+    palette: { floorA: '#38284a', floorB: '#2c1f3c', wall: '#7a5ab8', wallTop: '#b89ae8', glow: '#fff0b0', accent: '#ffd88a', fog: '#0d0716' } },
 ];
 
 export const KEY_COLOURS = [
@@ -31,7 +39,7 @@ export const KEY_COLOURS = [
   { id: 'azure', name: 'Azure Key', colour: '#4ea8f2', dark: '#1f4d8a' },
 ];
 
-export const SCORE = { coin: 25, gem: 150, key: 100, door: 75, heart: 50, oil: 40, scroll: 60, exitBase: 500, parBonusPerSecond: 5 };
+export const SCORE = { coin: 25, gem: 150, key: 100, door: 75, heart: 50, oil: 40, scroll: 60, portal: 60, exitBase: 500, parBonusPerSecond: 5 };
 export const PLAYER_SPEED = 5.4;      // cells per second
 export const WRAITH_SPEED = 3.1;      // cells per second, rises per level
 export const OIL_DRAIN = 0.55;        // percent per second

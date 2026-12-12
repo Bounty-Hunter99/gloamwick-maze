@@ -26,6 +26,7 @@ export class Input {
       if (event.code === 'KeyP' || event.code === 'Escape') this.commands.push('pause');
       if (event.code === 'KeyM') this.commands.push('mute');
       if (event.code === 'KeyR') this.commands.push('restart');
+      if (event.code === 'KeyV') this.commands.push('view');
     });
     window.addEventListener('keyup', (event) => {
       this.held.delete(event.code);

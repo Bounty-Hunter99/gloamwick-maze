@@ -5,6 +5,7 @@
 
 import { LEVELS } from '../game/src/config.js';
 import { bfsDistances, bfsPath } from '../game/src/pathfind.js';
+import { castRay } from '../game/src/raycast.js';
 import { blockedEdges, createLevel } from '../game/src/state.js';
 
 let checks = 0;
@@ -31,6 +32,19 @@ for (let levelIndex = 0; levelIndex < LEVELS.length; levelIndex++) {
     assert(level.items.some((i) => i.kind === 'gem'), `${tag}: gems placed`);
     const spots = new Set(level.items.map((i) => `${i.x},${i.y}`));
     assert(spots.size === level.items.length, `${tag}: no stacked items`);
+    if (levelIndex >= 1) {
+      assert(level.portals.length === 2, `${tag}: portal pair placed`);
+      assert(level.portals[0].pair === 1 && level.portals[1].pair === 0, `${tag}: portals linked`);
+      assert(Math.hypot(level.portals[0].x - level.portals[1].x, level.portals[0].y - level.portals[1].y) > 4, `${tag}: portals far apart`);
+    }
+    assert(level.traps.length >= 2, `${tag}: spike traps placed (${level.traps.length})`);
+    const trapSpots = new Set(level.traps.map((t) => `${t.x},${t.y}`));
+    assert(trapSpots.size === level.traps.length, `${tag}: no stacked traps`);
+    assert(level.ghostPath.length > 10, `${tag}: par ghost route exists`);
+    assert(level.ghostPath[level.ghostPath.length - 1].x === level.exit.x, `${tag}: ghost route ends at exit`);
+    if (levelIndex >= 4) assert(level.wraiths[0].boss === true, `${tag}: Gloam Warden present`);
+    const ray = castRay(level, level.start.x + 0.5, level.start.y + 0.5, 0);
+    assert(ray.dist > 0 && ray.dist < 70, `${tag}: raycast hits a wall (${ray.dist.toFixed(2)})`);
     const solution = bfsPath(level.maze, level.start, level.exit);
     assert(solution.length > LEVELS[levelIndex].cols, `${tag}: solution is a real journey (${solution.length} cells)`);
   }

@@ -4,6 +4,7 @@
 
 import { LEVELS, PANEL, VIEW } from './config.js';
 import { cellIndex } from './maze-gen.js';
+import { drawLanternView } from './raycast.js';
 import { drawKeyShape, roundRect } from './render.js';
 
 export function formatTime(seconds) {
@@ -65,7 +66,7 @@ export function drawHeader(ctx, game) {
   ctx.fillText(`par ${formatTime(spec.par)}`, 820, 74);
 }
 
-export function drawPanel(ctx, game) {
+export function drawPanel(ctx, game, time = 0) {
   const pal = game.level.spec.palette;
   roundRect(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h, 14);
   ctx.fillStyle = 'rgba(13,19,29,0.92)';
@@ -86,12 +87,13 @@ export function drawPanel(ctx, game) {
   ctx.fillText(`${exploredShare}% charted`, PANEL.x + PANEL.w - 18, PANEL.y + 26);
 
   drawMinimap(ctx, game, pal);
+  drawLanternView(ctx, game, { x: PANEL.x + 18, y: PANEL.y + 250, w: PANEL.w - 36, h: 132 }, time);
   drawStats(ctx, game, pal);
 }
 
 function drawMinimap(ctx, game, pal) {
   const { maze, exit } = game.level;
-  const box = { x: PANEL.x + 18, y: PANEL.y + 46, w: PANEL.w - 36, h: 252 };
+  const box = { x: PANEL.x + 18, y: PANEL.y + 46, w: PANEL.w - 36, h: 196 };
   roundRect(ctx, box.x, box.y, box.w, box.h, 10);
   ctx.fillStyle = '#070b11';
   ctx.fill();
@@ -135,6 +137,15 @@ function drawMinimap(ctx, game, pal) {
     ctx.arc(ox + (exit.x + 0.5) * cell, oy + (exit.y + 0.5) * cell, Math.max(5, cell * 0.55), 0, Math.PI * 2);
     ctx.stroke();
   }
+  for (const portal of game.level.portals || []) {
+    if (game.explored.has(cellIndex(maze.cols, portal.x, portal.y))) dot(portal.x, portal.y, '#b89ae8', Math.max(2.5, cell * 0.32));
+  }
+  for (const wraith of game.level.wraiths) {
+    if (game.explored.has(cellIndex(maze.cols, Math.round(wraith.px), Math.round(wraith.py)))) {
+      dot(wraith.px, wraith.py, wraith.boss ? '#f2506e' : '#a884e0', Math.max(2.5, cell * (wraith.boss ? 0.5 : 0.3)));
+    }
+  }
+  if (game.ghost) dot(game.ghost.x, game.ghost.y, '#9fe8ff', Math.max(2.5, cell * 0.3));
   dot(game.player.px, game.player.py, '#ffe9a8', Math.max(3, cell * 0.36));
   ctx.strokeStyle = '#7a5a1a';
   ctx.lineWidth = 1.5;
@@ -145,15 +156,15 @@ function drawMinimap(ctx, game, pal) {
 
 function drawStats(ctx, game, pal) {
   const x = PANEL.x + 18;
-  let y = PANEL.y + 330;
+  let y = PANEL.y + 394;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffe9a8';
   ctx.font = '700 16px Georgia, serif';
   ctx.fillText('OBJECTIVE', x, y);
   ctx.fillStyle = '#e8eef6';
   ctx.font = '600 17px system-ui, sans-serif';
-  wrapText(ctx, game.objective, x, y + 26, PANEL.w - 36, 22);
-  y += 96;
+  wrapText(ctx, game.objective, x, y + 24, PANEL.w - 36, 20);
+  y += 66;
 
   // Hearts, coins, keys on one row each with big readable glyphs.
   ctx.font = '700 15px system-ui, sans-serif';
@@ -167,7 +178,7 @@ function drawStats(ctx, game, pal) {
     ctx.fill();
     ctx.restore();
   }
-  y += 34;
+  y += 30;
   ctx.fillStyle = '#9fb4c8';
   ctx.fillText('COINS', x, y);
   ctx.fillStyle = '#f2c14e';
@@ -187,7 +198,7 @@ function drawStats(ctx, game, pal) {
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 19px system-ui, sans-serif';
   ctx.fillText(String(game.gems), x + 266, y);
-  y += 36;
+  y += 32;
   ctx.fillStyle = '#9fb4c8';
   ctx.font = '700 15px system-ui, sans-serif';
   ctx.fillText('KEYS', x, y);
@@ -203,7 +214,7 @@ function drawStats(ctx, game, pal) {
     ctx.font = '600 15px system-ui, sans-serif';
     ctx.fillText('none needed', x + 92, y);
   }
-  y += 40;
+  y += 34;
   ctx.fillStyle = '#9fb4c8';
   ctx.font = '700 15px system-ui, sans-serif';
   ctx.fillText('LANTERN OIL', x, y);
@@ -225,13 +236,37 @@ function drawStats(ctx, game, pal) {
   ctx.textAlign = 'center';
   ctx.fillText(`${Math.round(game.player.oil)}%`, x + barW / 2, y + 22);
   ctx.textAlign = 'left';
-  y += 58;
+  y += 52;
+  drawAchievements(ctx, game, x, y);
+  y += 38;
   ctx.fillStyle = '#7d92ab';
-  ctx.font = '600 14px system-ui, sans-serif';
-  ctx.fillText('WASD / arrows — walk', x, y);
-  ctx.fillText('Click a corridor — pathfind there', x, y + 21);
-  ctx.fillText('Shift — dash · P — pause · M — mute', x, y + 42);
+  ctx.font = '600 13.5px system-ui, sans-serif';
+  ctx.fillText('WASD / click — walk & pathfind · Shift dash', x, y);
+  ctx.fillText('V — lantern view · P pause · M mute · R retry', x, y + 20);
   void pal;
+}
+
+// Achievement badges earned this run, lit as they unlock.
+function drawAchievements(ctx, game, x, y) {
+  const badges = [
+    ['KEY', game.achievements?.key], ['DOOR', game.achievements?.door],
+    ['PORTAL', game.achievements?.portal], ['GEM×3', game.achievements?.gems],
+    ['CHART 75%', game.achievements?.chart], ['WARDEN', game.achievements?.warden],
+  ];
+  ctx.font = '700 13px system-ui, sans-serif';
+  ctx.fillStyle = '#9fb4c8';
+  ctx.fillText('BADGES', x, y);
+  badges.forEach(([label, lit], i) => {
+    const bx = x + 62 + (i % 3) * 68, by = y - 11 + Math.floor(i / 3) * 24;
+    roundRect(ctx, bx, by, 62, 20, 10);
+    ctx.fillStyle = lit ? 'rgba(242,193,78,0.9)' : 'rgba(51,68,92,0.55)';
+    ctx.fill();
+    ctx.fillStyle = lit ? '#2a1c05' : '#7d92ab';
+    ctx.font = '800 10.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, bx + 31, by + 11);
+    ctx.textAlign = 'left';
+  });
 }
 
 function heartPath(ctx, s) {
@@ -304,8 +339,8 @@ export function drawTitleScreen(ctx, game, time) {
   ctx.fillStyle = '#d7e3f0';
   ctx.font = '500 19px system-ui, sans-serif';
   const lines = [
-    'Eight depths of shifting stone. One lantern,',
-    'a pocket of keys, and wraiths that hunt by sound.',
+    'Twelve depths of shifting stone. One lantern,',
+    'a pocket of keys, portals, traps and the Warden.',
     'Chart the map as you walk — find the exit portal',
     'before your oil runs dry.',
   ];

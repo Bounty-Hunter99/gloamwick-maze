@@ -85,6 +85,11 @@ const shots = [
 ];
 for (const [name, scene] of shots) {
   await goto(`${BASE}/?shot=${scene}`);
+  for (let i = 0; i < 40; i++) {
+    const ready = await evaluate('Boolean(window.__gloamwick)').catch(() => false);
+    if (ready) break;
+    await sleep(250);
+  }
   await sleep(500);
   const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 84 });
   writeFileSync(SHOT_DIR + name, Buffer.from(shot.result.data, 'base64'));
