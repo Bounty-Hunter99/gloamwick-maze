@@ -14,6 +14,7 @@ import { drawLanternView } from './raycast.js';
 import { drawMaze, mazeGeometry } from './render.js';
 import { stageShot } from './shots.js';
 import { blockedEdges, createLevel } from './state.js';
+import { dailySeed, modeLabel, recordTime, timeTrialBonus } from './modes.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -32,7 +33,7 @@ const game = {
   objective: '', toast: '', toastT: 0, lastStars: 0,
   sightRadius: SIGHT_RADIUS,
   pathQueue: [], pathPreview: null, trail: [], ghost: null, bigView: false,
-  achievements: {}, portalCooldown: 0,
+  achievements: {}, portalCooldown: 0, mode: 'descent', modeLabel: modeLabel('descent'),
   bestScore: Number(localStorage.getItem('gloamwick-best') || 0),
   runSeed: (Date.now() % 100000000) + 17,
   shake: 0, lockedToastAt: -9, wraithCryAt: -9, oilWarned: false,
@@ -230,6 +231,8 @@ function clearLevel() {
   const { spec } = game.level;
   const parBonus = Math.max(0, Math.round((spec.par - game.elapsed) * SCORE.parBonusPerSecond));
   game.score += SCORE.exitBase + parBonus;
+  if (game.mode === 'trial') game.score += timeTrialBonus(game.elapsed, spec.par);
+  recordTime(localStorage, game.level.levelIndex + 1, game.elapsed, game.score);
   game.lastStars = game.elapsed <= spec.par ? 3 : game.elapsed <= spec.par * 1.6 ? 2 : 1;
   sfx.exit();
   game.particles.burst(game.level.exit.x, game.level.exit.y, game.level.spec.palette.accent, 46, 3.4, 1.1, 0.11);
@@ -386,6 +389,8 @@ function resetRun() {
 function handleCommands() {
   for (const command of input.takeCommands()) {
     if (command === 'view') { game.bigView = !game.bigView; toast(game.bigView ? 'Lantern View — first-person. V to return.' : 'Back to the chart.'); }
+    if (command === 'trial') { game.mode = game.mode === 'trial' ? 'descent' : 'trial'; game.modeLabel = modeLabel(game.mode); toast(game.mode === 'trial' ? 'Time Trial — beat par for double pay!' : 'Time Trial off.'); }
+    if (command === 'daily') { game.mode = 'daily'; game.modeLabel = modeLabel('daily'); game.runSeed = dailySeed(); game.player = null; startLevel(game.level.levelIndex); game.screen = 'play'; toast('Daily seed — same maze for every keeper today.'); }
     if (command === 'mute') { setMuted(!isMuted()); toast(isMuted() ? 'Sound off.' : 'Sound on.'); }
     if (command === 'pause') {
       if (game.screen === 'play') game.screen = 'paused';

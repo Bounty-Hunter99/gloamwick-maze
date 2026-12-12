@@ -27,7 +27,7 @@ export function drawBackground(ctx, pal) {
 export function drawHeader(ctx, game) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffe9a8';
-  ctx.font = '700 34px Georgia, "Times New Roman", serif';
+  ctx.font = '700 40px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
   ctx.fillText('GLOAMWICK', 26, 34);
   ctx.font = '600 15px system-ui, sans-serif';
@@ -87,7 +87,7 @@ export function drawPanel(ctx, game, time = 0) {
   ctx.fillText(`${exploredShare}% charted`, PANEL.x + PANEL.w - 18, PANEL.y + 26);
 
   drawMinimap(ctx, game, pal);
-  drawLanternView(ctx, game, { x: PANEL.x + 18, y: PANEL.y + 250, w: PANEL.w - 36, h: 132 }, time);
+  drawLanternView(ctx, game, { x: PANEL.x + 14, y: PANEL.y + 246, w: PANEL.w - 28, h: 142 }, time);
   drawStats(ctx, game, pal);
 }
 
@@ -156,7 +156,7 @@ function drawMinimap(ctx, game, pal) {
 
 function drawStats(ctx, game, pal) {
   const x = PANEL.x + 18;
-  let y = PANEL.y + 394;
+  let y = PANEL.y + 392;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffe9a8';
   ctx.font = '700 16px Georgia, serif';
@@ -164,7 +164,7 @@ function drawStats(ctx, game, pal) {
   ctx.fillStyle = '#e8eef6';
   ctx.font = '600 17px system-ui, sans-serif';
   wrapText(ctx, game.objective, x, y + 24, PANEL.w - 36, 20);
-  y += 66;
+  y += 58;
 
   // Hearts, coins, keys on one row each with big readable glyphs.
   ctx.font = '700 15px system-ui, sans-serif';
@@ -178,7 +178,7 @@ function drawStats(ctx, game, pal) {
     ctx.fill();
     ctx.restore();
   }
-  y += 30;
+  y += 27;
   ctx.fillStyle = '#9fb4c8';
   ctx.fillText('COINS', x, y);
   ctx.fillStyle = '#f2c14e';
@@ -198,7 +198,7 @@ function drawStats(ctx, game, pal) {
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 19px system-ui, sans-serif';
   ctx.fillText(String(game.gems), x + 266, y);
-  y += 32;
+  y += 29;
   ctx.fillStyle = '#9fb4c8';
   ctx.font = '700 15px system-ui, sans-serif';
   ctx.fillText('KEYS', x, y);
@@ -214,7 +214,7 @@ function drawStats(ctx, game, pal) {
     ctx.font = '600 15px system-ui, sans-serif';
     ctx.fillText('none needed', x + 92, y);
   }
-  y += 34;
+  y += 30;
   ctx.fillStyle = '#9fb4c8';
   ctx.font = '700 15px system-ui, sans-serif';
   ctx.fillText('LANTERN OIL', x, y);
@@ -236,13 +236,18 @@ function drawStats(ctx, game, pal) {
   ctx.textAlign = 'center';
   ctx.fillText(`${Math.round(game.player.oil)}%`, x + barW / 2, y + 22);
   ctx.textAlign = 'left';
-  y += 52;
+  y += 46;
   drawAchievements(ctx, game, x, y);
-  y += 38;
+  y += 40;
   ctx.fillStyle = '#7d92ab';
   ctx.font = '600 13.5px system-ui, sans-serif';
-  ctx.fillText('WASD / click — walk & pathfind · Shift dash', x, y);
-  ctx.fillText('V — lantern view · P pause · M mute · R retry', x, y + 20);
+  ctx.fillStyle = '#ffd98a';
+  ctx.font = '800 13.5px system-ui, sans-serif';
+  ctx.fillText(game.modeLabel || '12 DEPTHS · BOSS · GHOST RACE · PORTALS', x, y);
+  ctx.fillStyle = '#7d92ab';
+  ctx.font = '600 13.5px system-ui, sans-serif';
+  ctx.fillText('WASD/click walk · V first-person · T time trial', x, y + 20);
+  ctx.fillText('Y daily seed · Shift dash · P pause · M mute', x, y + 40);
   void pal;
 }
 

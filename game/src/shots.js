@@ -87,7 +87,7 @@ function placeWraithsNear(game, offsets) {
 export function stageShot(game, name) {
   if (name === 'cover') {
     game.startLevel(4, 20261212);
-    const cell = chartJourney(game, 0.58);
+    const cell = chartJourney(game, 0.66);
     placePlayer(game, cell);
     revealAround(game, game.level.exit.x, game.level.exit.y, 2.6);
     for (const key of game.level.keys) revealAround(game, key.x, key.y, 1.8);
@@ -98,16 +98,17 @@ export function stageShot(game, name) {
     game.ghost = { x: game.player.x - game.player.facing.dx * 2, y: game.player.y - game.player.facing.dy * 2 };
     for (const portal of game.level.portals || []) revealAround(game, portal.x, portal.y, 2);
     for (const trap of game.level.traps || []) revealAround(game, trap.x, trap.y, 1.6);
-    game.achievements = { key: true, door: true, portal: true, gems: false, chart: true, warden: true };
+    game.achievements = { key: true, door: true, portal: true, gems: true, chart: true, warden: true };
+    game.mode = 'trial'; game.modeLabel = 'TIME TRIAL · BEAT PAR, DOUBLE PAY';
     Object.assign(game, {
       screen: 'play', elapsed: 107, steps: 238, score: 1840, coins: 17, gems: 2,
-      objective: 'Brass Key in hand — reach the exit portal, wraiths permitting.',
-      toast: 'Ruby Key glints somewhere east…', toastT: 2.4,
+      objective: 'Brass Key in hand — reach the EXIT portal!',
+      toast: 'The Gloam Warden guards the east corridor!', toastT: 2.4,
     });
     game.player.hearts = 3;
     game.player.oil = 68;
     game.updateObjective();
-    game.objective = 'Brass Key in hand — reach the exit portal, wraiths permitting.';
+    game.objective = 'Brass Key in hand — reach the EXIT portal!';
   } else if (name === 'title') {
     game.startLevel(1, 4242);
     const cell = chartJourney(game, 0.4);

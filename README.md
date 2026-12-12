@@ -10,6 +10,8 @@ wraiths that hunt by sound and the crowned Gloam Warden from Depth 5, and a
 map that fills in as you walk. Every run is timed and step-counted against
 par — race the translucent Par Ghost along the true route. A first-person
 Lantern View raycasts the same maze beside the chart (V blows it up).
+Time Trial mode (T) pays double under par, the Daily Seed (Y) deals every
+keeper the same maze, and best depth times persist on a local leaderboard.
 
 - Procedural mazes (recursive backtracker + braided loops), seeded and retryable
 - Fog of war with a lantern sight radius that shrinks as oil drains
@@ -19,6 +21,7 @@ Lantern View raycasts the same maze beside the chart (V blows it up).
 - Keys and locked doors placed so every depth is provably solvable
 - Wraiths that patrol, then pathfind to you when you come close
 - WASD/arrows to walk, click a corridor to pathfind there, Shift to dash
+- Time Trial, Daily Seed and a persistent local best-times leaderboard
 - Synthesised WebAudio sound, particles, twelve themed depths, star ratings
 
 ## Run it

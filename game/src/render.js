@@ -25,7 +25,7 @@ function lightAt(game, x, y) {
   const dist = Math.hypot(dx, dy);
   const sight = game.sightRadius;
   if (dist <= sight) return 1 - 0.32 * (dist / sight) ** 2;
-  return game.explored.has(cellIndex(game.level.maze.cols, x, y)) ? 0.55 : 0.1;
+  return game.explored.has(cellIndex(game.level.maze.cols, x, y)) ? 0.74 : 0.3;
 }
 
 export function drawMaze(ctx, game, time) {
@@ -85,7 +85,7 @@ function drawFloor(ctx, game, geo, pal) {
 function drawWalls(ctx, game, geo, pal) {
   const { maze } = game.level;
   ctx.lineCap = 'round';
-  for (const pass of [{ width: 0.44, colour: '#0a0d12', dy: 0.05 }, { width: 0.33, colour: pal.wall, dy: 0 }, { width: 0.15, colour: pal.wallTop, dy: -0.06 }]) {
+  for (const pass of [{ width: 0.52, colour: '#0a0d12', dy: 0.05 }, { width: 0.42, colour: pal.wall, dy: 0 }, { width: 0.2, colour: pal.wallTop, dy: -0.07 }]) {
     ctx.strokeStyle = pass.colour;
     ctx.lineWidth = Math.max(2, geo.cell * pass.width);
     for (const c of maze.cells) {
@@ -234,9 +234,19 @@ function drawExit(ctx, game, geo, pal, time) {
   grad.addColorStop(0, '#ffffff');
   grad.addColorStop(0.35, pal.accent);
   grad.addColorStop(1, 'rgba(0,0,0,0)');
+  // Beacon of light so the way out is unmissable across the whole maze.
+  const beam = ctx.createLinearGradient(0, -s * 3.4, 0, 0);
+  beam.addColorStop(0, 'rgba(255,255,255,0)');
+  beam.addColorStop(1, pal.accent);
+  ctx.globalAlpha = 0.55 + pulse * 0.3;
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.3, 0); ctx.lineTo(-s * 0.1, -s * 3.4); ctx.lineTo(s * 0.1, -s * 3.4); ctx.lineTo(s * 0.3, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.ellipse(0, 0, s * 0.34, s * 0.48, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, s * 0.42, s * 0.58, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = '#ffffff';
@@ -257,7 +267,7 @@ function drawExit(ctx, game, geo, pal, time) {
   ctx.lineTo(s * 0.18, -s * 0.24);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 ${Math.max(10, s * 0.42)}px system-ui, sans-serif`;
+  ctx.font = `900 ${Math.max(14, s * 0.55)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.shadowColor = pal.accent;
@@ -306,12 +316,17 @@ function drawDoors(ctx, game, geo) {
 function drawWraith(ctx, game, geo, wraith, time) {
   if (!seen(game, Math.round(wraith.px), Math.round(wraith.py))) return;
   const { x, y } = geo.toScreen(wraith.px, wraith.py);
-  const s = geo.cell * (wraith.boss ? 1.9 : 1);
+  const s = geo.cell * (wraith.boss ? 2.7 : 1.35);
   const bob = Math.sin(time * 4 + wraith.phase) * s * 0.06;
   ctx.save();
   ctx.translate(x, y + bob);
+  if (wraith.boss) { // pulsing dread aura so the Warden reads at thumbnail size
+    const aura = ctx.createRadialGradient(0, 0, s * 0.2, 0, 0, s * 0.95);
+    aura.addColorStop(0, 'rgba(168,132,224,0.5)'); aura.addColorStop(1, 'rgba(168,132,224,0)');
+    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.shadowColor = '#a884e0';
-  ctx.shadowBlur = 16;
+  ctx.shadowBlur = 22;
   ctx.fillStyle = wraith.stun > 0 ? 'rgba(150,140,180,0.75)' : 'rgba(96,64,160,0.92)';
   ctx.beginPath();
   ctx.moveTo(-s * 0.3, s * 0.34);
@@ -346,7 +361,7 @@ function drawWraith(ctx, game, geo, wraith, time) {
     ctx.lineTo(s * 0.22, -s * 0.52); ctx.lineTo(s * 0.22, -s * 0.34);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e8d8ff';
-    ctx.font = `800 ${Math.max(10, s * 0.2)}px system-ui, sans-serif`;
+    ctx.font = `900 ${Math.max(13, s * 0.24)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.shadowColor = '#a884e0';
     ctx.shadowBlur = 8;
@@ -367,9 +382,9 @@ function drawPlayer(ctx, game, geo, pal, time) {
   ctx.strokeStyle = 'rgba(255,233,168,0.85)';
   ctx.lineWidth = Math.max(2, s * 0.07);
   ctx.beginPath();
-  ctx.arc(0, s * 0.02, s * 0.46, 0, Math.PI * 2);
+  ctx.arc(0, s * 0.02, s * 0.62, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.scale(1.18, 1.18);
+  ctx.scale(1.62, 1.62);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.beginPath();
   ctx.ellipse(0, s * 0.36 + bob, s * 0.3, s * 0.1, 0, 0, Math.PI * 2);
@@ -426,6 +441,14 @@ function drawPlayer(ctx, game, geo, pal, time) {
   ctx.lineWidth = 1.8;
   roundRect(ctx, lx - s * 0.1, ly - s * 0.12, s * 0.2, s * 0.26, s * 0.05);
   ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(x, y - bob);
+  ctx.fillStyle = '#ffe9a8';
+  ctx.font = `900 ${Math.max(12, s * 0.5)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
+  ctx.fillText('YOU', 0, -s * 0.95);
   ctx.restore();
 }
 

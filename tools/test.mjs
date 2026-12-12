@@ -7,6 +7,7 @@ import { LEVELS } from '../game/src/config.js';
 import { bfsDistances, bfsPath } from '../game/src/pathfind.js';
 import { castRay } from '../game/src/raycast.js';
 import { blockedEdges, createLevel } from '../game/src/state.js';
+import { bestTime, dailySeed, loadBoard, modeLabel, recordTime, timeTrialBonus } from '../game/src/modes.js';
 
 let checks = 0;
 let failures = 0;
@@ -55,6 +56,20 @@ const a = createLevel(4, 20261212);
 const b = createLevel(4, 20261212);
 assert(JSON.stringify(a.maze.cells.map((c) => c.walls)) === JSON.stringify(b.maze.cells.map((c) => c.walls)), 'same seed carves the same maze');
 assert(a.exit.x === b.exit.x && a.exit.y === b.exit.y, 'same seed, same exit');
+
+// Modes: daily seed stable per day, trial bonus maths, local leaderboard.
+assert(dailySeed(new Date(2026, 11, 13)) === 20261213, 'daily seed is the calendar day');
+assert(dailySeed(new Date(2026, 11, 13, 23, 59)) === dailySeed(new Date(2026, 11, 13, 0, 1)), 'daily seed stable all day');
+assert(timeTrialBonus(100, 215) === 1150, 'trial bonus pays 10/s under par');
+assert(timeTrialBonus(300, 215) === 0, 'no trial bonus over par');
+assert(timeTrialBonus(0, 600) === 1500, 'trial bonus capped');
+assert(modeLabel('daily').includes('DAILY') && modeLabel('trial').includes('TRIAL'), 'mode labels read');
+const store = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } };
+for (let i = 0; i < 8; i++) recordTime(store, 5, 200 - i * 10, 1000 + i);
+recordTime(store, 6, 300, 2000);
+assert(loadBoard(store).filter((r) => r.depth === 5).length === 5, 'leaderboard keeps top five per depth');
+assert(bestTime(store, 5) === 130, 'best time is the fastest');
+assert(bestTime(store, 9) === null, 'no best time before a clear');
 
 console.log(`gloamwick logic tests: ${checks - failures}/${checks} passed`);
 process.exit(failures ? 1 : 0);

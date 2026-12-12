@@ -27,6 +27,8 @@ export class Input {
       if (event.code === 'KeyM') this.commands.push('mute');
       if (event.code === 'KeyR') this.commands.push('restart');
       if (event.code === 'KeyV') this.commands.push('view');
+      if (event.code === 'KeyT') this.commands.push('trial');
+      if (event.code === 'KeyY') this.commands.push('daily');
     });
     window.addEventListener('keyup', (event) => {
       this.held.delete(event.code);
