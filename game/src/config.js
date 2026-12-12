@@ -1,0 +1,38 @@
+// Gloamwick — The Lantern Maze. Shared constants, level table and palettes.
+// Every depth is a bigger, meaner maze with its own colours, so a run reads
+// as a descent: moss crypt, frost vault, ember deep, violet hollow and on.
+
+export const VIEW = { width: 1280, height: 800 };
+export const MAZE_BOX = { x: 24, y: 88, w: 912, h: 688 };
+export const PANEL = { x: 956, y: 88, w: 300, h: 688 };
+
+export const LEVELS = [
+  { name: 'Moss Crypt', cols: 19, rows: 14, wraiths: 1, doors: 1, coins: 14, par: 75,
+    palette: { floorA: '#2c4438', floorB: '#22362c', wall: '#4d7a5f', wallTop: '#7fb08c', glow: '#ffd98a', accent: '#8fe3b0', fog: '#0a120e' } },
+  { name: 'Frost Vault', cols: 23, rows: 17, wraiths: 2, doors: 1, coins: 18, par: 105,
+    palette: { floorA: '#2a3d59', floorB: '#21324a', wall: '#4a6f9e', wallTop: '#8fc3e8', glow: '#ffe9a8', accent: '#9fe8ff', fog: '#08101c' } },
+  { name: 'Amber Galleries', cols: 27, rows: 20, wraiths: 2, doors: 2, coins: 22, par: 140,
+    palette: { floorA: '#46351f', floorB: '#382a18', wall: '#9e7434', wallTop: '#e0b264', glow: '#fff0b0', accent: '#ffc46b', fog: '#140e06' } },
+  { name: 'Violet Hollow', cols: 31, rows: 23, wraiths: 3, doors: 2, coins: 26, par: 175,
+    palette: { floorA: '#3a2a55', floorB: '#2e2145', wall: '#6d4a9e', wallTop: '#a884e0', glow: '#ffd98a', accent: '#c9a0ff', fog: '#0e0818' } },
+  { name: 'Ember Deep', cols: 35, rows: 26, wraiths: 3, doors: 2, coins: 30, par: 215,
+    palette: { floorA: '#4d2c22', floorB: '#3d2119', wall: '#9e4a34', wallTop: '#e08a64', glow: '#ffe9a8', accent: '#ff9a6b', fog: '#160a07' } },
+  { name: 'Tidebound Maze', cols: 39, rows: 29, wraiths: 4, doors: 3, coins: 34, par: 260,
+    palette: { floorA: '#1f4857', floorB: '#183945', wall: '#2f7a8c', wallTop: '#64c3d8', glow: '#fff0b0', accent: '#6be8d8', fog: '#06141a' } },
+  { name: 'Gloam Gardens', cols: 43, rows: 32, wraiths: 4, doors: 3, coins: 38, par: 310,
+    palette: { floorA: '#36482a', floorB: '#2b3a21', wall: '#5f8c3a', wallTop: '#9ed86b', glow: '#ffd98a', accent: '#c8ff8a', fog: '#0c1407' } },
+  { name: 'The Lantern Heart', cols: 47, rows: 35, wraiths: 5, doors: 3, coins: 44, par: 370,
+    palette: { floorA: '#42304a', floorB: '#35263c', wall: '#8c4a7a', wallTop: '#d88ac3', glow: '#fff0b0', accent: '#ff9ad8', fog: '#120a14' } },
+];
+
+export const KEY_COLOURS = [
+  { id: 'brass', name: 'Brass Key', colour: '#f2c14e', dark: '#8a6414' },
+  { id: 'ruby', name: 'Ruby Key', colour: '#f2506e', dark: '#8a1f36' },
+  { id: 'azure', name: 'Azure Key', colour: '#4ea8f2', dark: '#1f4d8a' },
+];
+
+export const SCORE = { coin: 25, gem: 150, key: 100, door: 75, heart: 50, oil: 40, scroll: 60, exitBase: 500, parBonusPerSecond: 5 };
+export const PLAYER_SPEED = 5.4;      // cells per second
+export const WRAITH_SPEED = 3.1;      // cells per second, rises per level
+export const OIL_DRAIN = 0.55;        // percent per second
+export const SIGHT_RADIUS = 4.6;      // cells of lantern light at full oil
