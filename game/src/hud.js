@@ -87,13 +87,13 @@ export function drawPanel(ctx, game, time = 0) {
   ctx.fillText(`${exploredShare}% charted`, PANEL.x + PANEL.w - 18, PANEL.y + 26);
 
   drawMinimap(ctx, game, pal);
-  drawLanternView(ctx, game, { x: PANEL.x + 14, y: PANEL.y + 246, w: PANEL.w - 28, h: 142 }, time);
+  drawLanternView(ctx, game, { x: PANEL.x + 14, y: PANEL.y + 228, w: PANEL.w - 28, h: 158 }, time);
   drawStats(ctx, game, pal);
 }
 
 function drawMinimap(ctx, game, pal) {
   const { maze, exit } = game.level;
-  const box = { x: PANEL.x + 18, y: PANEL.y + 46, w: PANEL.w - 36, h: 196 };
+  const box = { x: PANEL.x + 18, y: PANEL.y + 46, w: PANEL.w - 36, h: 172 };
   roundRect(ctx, box.x, box.y, box.w, box.h, 10);
   ctx.fillStyle = '#070b11';
   ctx.fill();
@@ -164,7 +164,7 @@ function drawStats(ctx, game, pal) {
   ctx.fillStyle = '#e8eef6';
   ctx.font = '600 17px system-ui, sans-serif';
   wrapText(ctx, game.objective, x, y + 24, PANEL.w - 36, 20);
-  y += 58;
+  y += 66;
 
   // Hearts, coins, keys on one row each with big readable glyphs.
   ctx.font = '700 15px system-ui, sans-serif';

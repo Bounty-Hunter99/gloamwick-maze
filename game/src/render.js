@@ -75,6 +75,12 @@ function drawFloor(ctx, game, geo, pal) {
       ctx.arc(x + geo.cell * (0.25 + tileHash(c.x, c.y, 7) * 0.5), y + geo.cell * (0.25 + tileHash(c.y, c.x, 9) * 0.5), geo.cell * 0.07, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (light > 0.55 && tileHash(c.x, c.y, game.level.levelIndex + 31) > 0.86) {
+      ctx.strokeStyle = pal.accent; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(x + geo.cell/2, y + geo.cell/2, geo.cell*0.3, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + geo.cell/2, y + geo.cell/2, geo.cell*0.18, 0, Math.PI*2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = pal.fog;
     ctx.globalAlpha = 1 - light;
     ctx.fillRect(x, y, geo.cell + 1, geo.cell + 1);
@@ -99,6 +105,19 @@ function drawWalls(ctx, game, geo, pal) {
       if (c.y === maze.rows - 1 && c.walls[2]) { ctx.moveTo(x, y + geo.cell); ctx.lineTo(x + geo.cell, y + geo.cell); }
       ctx.stroke();
     }
+  }
+  ctx.globalAlpha = 1;
+  // Brick joints + rivets so walls read as built stone, not flat lines.
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = Math.max(1, geo.cell*0.045);
+  ctx.fillStyle = 'rgba(255,233,168,0.8)';
+  for (const c of maze.cells) {
+    const light = lightAt(game, c.x, c.y); if (light < 0.45) continue;
+    const x = geo.ox + c.x*geo.cell, y = geo.oy + c.y*geo.cell;
+    ctx.globalAlpha = light*0.8; ctx.beginPath();
+    if (c.walls[0]) { ctx.moveTo(x+geo.cell*0.5, y-geo.cell*0.14); ctx.lineTo(x+geo.cell*0.5, y+geo.cell*0.14); }
+    if (c.walls[3]) { ctx.moveTo(x-geo.cell*0.14, y+geo.cell*0.5); ctx.lineTo(x+geo.cell*0.14, y+geo.cell*0.5); }
+    ctx.stroke();
+    if ((c.x*3+c.y*5)%7===0 && c.walls[0]) { ctx.beginPath(); ctx.arc(x+geo.cell*0.5, y-geo.cell*0.07, Math.max(1.2,geo.cell*0.045),0,Math.PI*2); ctx.fill(); }
   }
   ctx.globalAlpha = 1;
 }
@@ -316,7 +335,7 @@ function drawDoors(ctx, game, geo) {
 function drawWraith(ctx, game, geo, wraith, time) {
   if (!seen(game, Math.round(wraith.px), Math.round(wraith.py))) return;
   const { x, y } = geo.toScreen(wraith.px, wraith.py);
-  const s = geo.cell * (wraith.boss ? 2.7 : 1.35);
+  const s = geo.cell * (wraith.boss ? 3.4 : 1.7);
   const bob = Math.sin(time * 4 + wraith.phase) * s * 0.06;
   ctx.save();
   ctx.translate(x, y + bob);
@@ -324,6 +343,16 @@ function drawWraith(ctx, game, geo, wraith, time) {
     const aura = ctx.createRadialGradient(0, 0, s * 0.2, 0, 0, s * 0.95);
     aura.addColorStop(0, 'rgba(168,132,224,0.5)'); aura.addColorStop(1, 'rgba(168,132,224,0)');
     ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2); ctx.fill();
+  }
+  // Bat wings behind the robe.
+  ctx.fillStyle = 'rgba(58,36,96,0.9)';
+  for (const dir of [-1,1]) {
+    ctx.beginPath();
+    ctx.moveTo(dir*s*0.18, -s*0.18);
+    ctx.quadraticCurveTo(dir*s*0.72, -s*0.55, dir*s*0.86, -s*0.1);
+    ctx.quadraticCurveTo(dir*s*0.62, -s*0.16, dir*s*0.66, s*0.08);
+    ctx.quadraticCurveTo(dir*s*0.45, -s*0.02, dir*s*0.3, s*0.18);
+    ctx.closePath(); ctx.fill();
   }
   ctx.shadowColor = '#a884e0';
   ctx.shadowBlur = 22;
@@ -339,6 +368,13 @@ function drawWraith(ctx, game, geo, wraith, time) {
   ctx.closePath();
   ctx.fill();
   ctx.shadowBlur = 0;
+  // Robe folds + chest gem + claw hands.
+  ctx.strokeStyle = 'rgba(216,194,255,0.55)'; ctx.lineWidth = Math.max(1.4, s*0.035);
+  for (const dx of [-0.16,0,0.16]) { ctx.beginPath(); ctx.moveTo(s*dx, -s*0.05); ctx.quadraticCurveTo(s*(dx*1.4), s*0.16, s*(dx*1.7), s*0.33); ctx.stroke(); }
+  ctx.fillStyle = '#f2506e'; ctx.beginPath();
+  ctx.moveTo(0,-s*0.2); ctx.lineTo(s*0.07,-s*0.11); ctx.lineTo(0,-s*0.02); ctx.lineTo(-s*0.07,-s*0.11); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#d8c2ff'; ctx.lineWidth = Math.max(1.6, s*0.04);
+  for (const dir of [-1,1]) for (let i=0;i<3;i++) { ctx.beginPath(); ctx.moveTo(dir*s*0.3, s*0.12); ctx.lineTo(dir*s*(0.42+i*0.05), s*(0.2+i*0.05)); ctx.stroke(); }
   ctx.fillStyle = '#ffdf6b';
   for (const dx of [-0.13, 0.13]) {
     ctx.beginPath();
@@ -382,9 +418,9 @@ function drawPlayer(ctx, game, geo, pal, time) {
   ctx.strokeStyle = 'rgba(255,233,168,0.85)';
   ctx.lineWidth = Math.max(2, s * 0.07);
   ctx.beginPath();
-  ctx.arc(0, s * 0.02, s * 0.62, 0, Math.PI * 2);
+  ctx.arc(0, s * 0.02, s * 0.78, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.scale(1.62, 1.62);
+  ctx.scale(2.05, 2.05);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.beginPath();
   ctx.ellipse(0, s * 0.36 + bob, s * 0.3, s * 0.1, 0, 0, Math.PI * 2);
@@ -448,7 +484,7 @@ function drawPlayer(ctx, game, geo, pal, time) {
   ctx.font = `900 ${Math.max(12, s * 0.5)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
-  ctx.fillText('YOU', 0, -s * 0.95);
+  ctx.fillText('YOU', 0, -s * 1.18);
   ctx.restore();
 }
 
