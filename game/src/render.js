@@ -260,7 +260,7 @@ function drawExit(ctx, game, geo, pal, time) {
   ctx.globalAlpha = 0.55 + pulse * 0.3;
   ctx.fillStyle = beam;
   ctx.beginPath();
-  ctx.moveTo(-s * 0.3, 0); ctx.lineTo(-s * 0.1, -s * 3.4); ctx.lineTo(s * 0.1, -s * 3.4); ctx.lineTo(s * 0.3, 0);
+  ctx.moveTo(-s * 0.42, 0); ctx.lineTo(-s * 0.14, -s * 3.6); ctx.lineTo(s * 0.14, -s * 3.6); ctx.lineTo(s * 0.42, 0);
   ctx.closePath(); ctx.fill();
   ctx.globalAlpha = 1;
   ctx.fillStyle = grad;
@@ -285,13 +285,20 @@ function drawExit(ctx, game, geo, pal, time) {
   ctx.lineTo(s * 0.52, -s * 0.34);
   ctx.lineTo(s * 0.18, -s * 0.24);
   ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(10,16,24,0.82)';
+  roundRect(ctx, -s * 0.85, -s * 1.08, s * 1.7, s * 0.62, s * 0.3);
+  ctx.fill();
+  ctx.strokeStyle = pal.accent;
+  ctx.lineWidth = Math.max(1.6, s * 0.05);
+  ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = `900 ${Math.max(14, s * 0.55)}px system-ui, sans-serif`;
+  ctx.font = `900 ${Math.max(15, s * 0.62)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.shadowColor = pal.accent;
   ctx.shadowBlur = 8;
-  ctx.fillText('EXIT', 0, -s * 0.68);
+  ctx.fillText('EXIT', 0, -s * 0.76);
   ctx.restore();
 }
 
@@ -335,7 +342,7 @@ function drawDoors(ctx, game, geo) {
 function drawWraith(ctx, game, geo, wraith, time) {
   if (!seen(game, Math.round(wraith.px), Math.round(wraith.py))) return;
   const { x, y } = geo.toScreen(wraith.px, wraith.py);
-  const s = geo.cell * (wraith.boss ? 3.4 : 1.7);
+  const s = geo.cell * (wraith.boss ? 3.9 : 1.9);
   const bob = Math.sin(time * 4 + wraith.phase) * s * 0.06;
   ctx.save();
   ctx.translate(x, y + bob);
@@ -396,12 +403,15 @@ function drawWraith(ctx, game, geo, wraith, time) {
     ctx.lineTo(0, -s * 0.58); ctx.lineTo(s * 0.08, -s * 0.4);
     ctx.lineTo(s * 0.22, -s * 0.52); ctx.lineTo(s * 0.22, -s * 0.34);
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(16,8,32,0.78)';
+    roundRect(ctx, -s * 0.78, -s * 0.92, s * 1.56, s * 0.34, s * 0.17);
+    ctx.fill();
     ctx.fillStyle = '#e8d8ff';
     ctx.font = `900 ${Math.max(13, s * 0.24)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.shadowColor = '#a884e0';
     ctx.shadowBlur = 8;
-    ctx.fillText('GLOAM WARDEN', 0, -s * 0.72);
+    ctx.fillText('GLOAM WARDEN', 0, -s * 0.74);
     ctx.shadowBlur = 0;
   }
   ctx.restore();
@@ -420,7 +430,7 @@ function drawPlayer(ctx, game, geo, pal, time) {
   ctx.beginPath();
   ctx.arc(0, s * 0.02, s * 0.78, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.scale(2.05, 2.05);
+  ctx.scale(2.3, 2.3);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.beginPath();
   ctx.ellipse(0, s * 0.36 + bob, s * 0.3, s * 0.1, 0, 0, Math.PI * 2);

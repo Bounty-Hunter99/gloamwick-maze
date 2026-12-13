@@ -239,15 +239,13 @@ function drawStats(ctx, game, pal) {
   y += 46;
   drawAchievements(ctx, game, x, y);
   y += 40;
-  ctx.fillStyle = '#7d92ab';
-  ctx.font = '600 13.5px system-ui, sans-serif';
   ctx.fillStyle = '#ffd98a';
-  ctx.font = '800 13.5px system-ui, sans-serif';
+  ctx.font = '800 13px system-ui, sans-serif';
   ctx.fillText(game.modeLabel || '12 DEPTHS · BOSS · GHOST RACE · PORTALS', x, y);
   ctx.fillStyle = '#7d92ab';
   ctx.font = '600 13.5px system-ui, sans-serif';
-  ctx.fillText('WASD/click walk · V first-person · T time trial', x, y + 20);
-  ctx.fillText('Y daily seed · Shift dash · P pause · M mute', x, y + 40);
+  ctx.fillText('WASD/click walk · V first-person', x, y + 20);
+  ctx.fillText('T time trial · Y daily · Shift dash', x, y + 40);
   void pal;
 }
 
